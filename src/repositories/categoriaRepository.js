@@ -7,7 +7,7 @@ class CategoriaRepository {
 
     async listar(skip, limit, filtros = {}) {
         return await Categoria.find(filtros)
-            .sort({ _id: 1 })   // ordena pelo _id (1 = crescente, do mais antigo pro mais novo)
+            .sort({ id: 1 })   // ordena pelo _id (1 = crescente, do mais antigo pro mais novo)
             .skip(skip)         // pula os documentos das páginas anteriores
             .limit(limit);      // traz no máximo "limit" documentos
     }
@@ -21,14 +21,19 @@ class CategoriaRepository {
 }
 
     async atualizar(id, dados) {
-        return await Categoria.findByIdAndUpdate(id, dados, { new: true });
+        return await Categoria.findOneAndUpdate(
+            { id: Number(id) },
+            dados,
+            { new: true, runValidators: true }
+        );
     }
 
     async deletar(id) {
-        return await Categoria.findByIdAndUpdate(id, 
-        { status: 'INATIVO' }, 
-        { new: true }
-    );
+        return await Categoria.findOneAndUpdate(
+            { id: Number(id) },
+            { status: 'INATIVO' },
+            { new: true }
+        );
     }
 }
 
