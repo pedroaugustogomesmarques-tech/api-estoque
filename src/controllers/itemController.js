@@ -6,7 +6,7 @@ class ItemController {
             const item = await itemService.criarItem(req.body);
             return res.status(201).json(item);
         } catch (error) {
-            return res.status(400).json({ erro: error.message });
+           return res.status(error.statusCode || 400).json({ erro: error.message });
         }
     }
     
@@ -15,7 +15,7 @@ class ItemController {
             const itens = await itemService.listarItens();
             return res.status(200).json(itens);
         } catch (error) {
-            return res.status(500).json({ erro: error.message });
+            return res.status(error.statusCode || 500).json({ erro: error.message });
         }
     }
     
@@ -24,7 +24,7 @@ class ItemController {
             const item = await itemService.buscarItem(req.params.id);
             return res.status(200).json(item);
         } catch (error) {
-            return res.status(404).json({ erro: error.message });
+            return res.status(error.statusCode || 400).json({ erro: error.message });
         }
     }
     
@@ -33,7 +33,7 @@ class ItemController {
             const item = await itemService.atualizarItem(req.params.id, req.body);
             return res.status(200).json(item);
         } catch (error) {
-            return res.status(400).json({ erro: error.message });
+           return res.status(error.statusCode || 400).json({ erro: error.message });
         }
     }
     
@@ -42,7 +42,7 @@ class ItemController {
             await itemService.deletarItem(req.params.id);
             return res.status(204).send();
         } catch (error) {
-            return res.status(400).json({ erro: error.message });
+            return res.status(error.statusCode || 400).json({ erro: error.message });
         }
     }
 }
