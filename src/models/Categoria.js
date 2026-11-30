@@ -12,10 +12,7 @@ const categoriaSchema = new mongoose.Schema({
         required: true,
         trim: true
     },
-    itens: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Item' // Tem que ser exatamente o nome que você usou no module.exports do Item
-    }],
+  
     status: {
         type: String,
         enum: ['ATIVO', 'INATIVO'],
