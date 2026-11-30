@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const AutoIncrement = require('mongoose-sequence')(mongoose);
 
 const itemSchema = new mongoose.Schema({
     nome: {
@@ -26,7 +27,16 @@ const itemSchema = new mongoose.Schema({
         default: 'ATIVO'
     }
 }, {
-    timestamps: true
+    timestamps: true,
+    toJSON: {
+        transform: function (doc, ret) {
+            delete ret._id;
+            delete ret.__v;
+            return ret;
+        }
+    }
 });
+
+itemSchema.plugin(AutoIncrement, {id: 'item_id', inc_field: 'id'});
 
 module.exports = mongoose.model('Item', itemSchema);
