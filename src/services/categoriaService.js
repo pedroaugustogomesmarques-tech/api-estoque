@@ -86,12 +86,74 @@ class CategoriaService {
     return categoria;
 }
 
-    async atualizarCategoria(id, dados) {
-        return await categoriaRepository.atualizar(id, dados);
+   async atualizarCategoria(id, dados) {
+        // 1. Valida o ID numérico antes de ir ao banco
+        const idNumerico = Number(id);
+        if (!id || !Number.isInteger(idNumerico) || idNumerico < 1) {
+            throw new Error('Formato de ID inválido. O ID deve ser um número inteiro válido.');
+        }
+
+        // 2. Blinda campos protegidos e garante que há algo para atualizar
+        const dadosAtualizacao = { ...dados };
+        delete dadosAtualizacao.id;
+        delete dadosAtualizacao._id;
+        delete dadosAtualizacao.createdAt;
+        delete dadosAtualizacao.updatedAt;
+
+        if (Object.keys(dadosAtualizacao).length === 0) {
+            throw new Error('Envie ao menos um campo válido para atualizar.');
+        }
+
+        // 3. Sanitiza e valida os campos enviados no PATCH
+        if (dadosAtualizacao.nome !== undefined) {
+            if (typeof dadosAtualizacao.nome !== 'string' || dadosAtualizacao.nome.trim() === '') {
+                throw new Error('O nome da categoria não pode ser vazio.');
+            }
+            dadosAtualizacao.nome = dadosAtualizacao.nome.trim();
+        }
+
+        if (dadosAtualizacao.status !== undefined) {
+            const statusFormatado = String(dadosAtualizacao.status).toUpperCase();
+            if (!['ATIVO', 'INATIVO'].includes(statusFormatado)) {
+                throw new Error('O status deve ser ATIVO ou INATIVO.');
+            }
+            dadosAtualizacao.status = statusFormatado;
+        }
+
+        // 4. Atualiza e trata retorno nulo (404)
+        const categoriaAtualizada = await categoriaRepository.atualizar(idNumerico, dadosAtualizacao);
+
+        if (!categoriaAtualizada) {
+            const erro = new Error('Categoria não encontrada.');
+            erro.statusCode = 404;
+            throw erro;
+        }
+
+        return categoriaAtualizada;
     }
 
     async deletarCategoria(id) {
-        return await categoriaRepository.deletar(id);
+        // 1. Valida o ID numérico
+        const idNumerico = Number(id);
+        if (!id || !Number.isInteger(idNumerico) || idNumerico < 1) {
+            throw new Error('Formato de ID inválido. O ID deve ser um número inteiro válido.');
+        }
+
+        // 2. Verifica existência e estado atual antes de inativar
+        const categoriaExistente = await categoriaRepository.buscarPorId(idNumerico);
+
+        if (!categoriaExistente) {
+            const erro = new Error('Categoria não encontrada.');
+            erro.statusCode = 404;
+            throw erro;
+        }
+
+        if (categoriaExistente.status === 'INATIVO') {
+            throw new Error('Esta categoria já se encontra inativa.');
+        }
+
+        // 3. Realiza a exclusão lógica
+        return await categoriaRepository.deletar(idNumerico);
     }
 }
 

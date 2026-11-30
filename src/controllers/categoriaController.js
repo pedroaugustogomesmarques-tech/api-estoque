@@ -59,7 +59,7 @@ class CategoriaController {
             const categoria = await categoriaService.atualizarCategoria(req.params.id, req.body);
             return res.status(200).json(categoria);
         } catch (error) {
-            return res.status(400).json({ erro: error.message });
+            return res.status(error.statusCode || 400).json({ erro: error.message });
         }
     }
 
@@ -68,7 +68,7 @@ class CategoriaController {
             await categoriaService.deletarCategoria(req.params.id);
             return res.status(204).send(); // 204 (No Content - sucesso sem nada para mostrar)
         } catch (error) {
-            return res.status(400).json({ erro: error.message });
+            return res.status(error.statusCode || 400).json({ erro: error.message });
         }
     }
 }
