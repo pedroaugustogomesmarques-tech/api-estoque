@@ -1,4 +1,5 @@
 const categoriaRepository = require('../repositories/categoriaRepository');
+const parseIds = require('../utils/parseIds');
 
 class CategoriaService {
     async criarCategoria(dados) {
@@ -26,13 +27,12 @@ class CategoriaService {
         filtros.status = status ? status.toUpperCase() : 'ATIVO';
 
         // Regra do ID (Exato)
-       if (id) {
-        const idNumerico = Number(id);
-        if (isNaN(idNumerico)) {
-            throw new Error('O parâmetro id deve ser um número válido.');
+      // Regra do ID múltiplo (ex: ?id=2,4,1)
+        if (id !== undefined) {
+            const ids = parseIds(id);
+            filtros.id = { $in: ids };
         }
-        filtros.id = idNumerico;
-    }
+        
 
         // Regra do Nome (Busca parcial com Regex)
         if (nome) {
