@@ -1,4 +1,5 @@
 const itemRepository = require('../repositories/itemRepository');
+const categoriaRepository = require('../repositories/categoriaRepository');
 
 class ItemService {
     _validarId(id) {
@@ -9,6 +10,38 @@ class ItemService {
             throw erro;
         }
         return idNumerico;
+    }
+
+    async _validarCategoria(categoriaId) {
+        if (
+            categoriaId === undefined ||
+            categoriaId === null ||
+            categoriaId === '' ||
+            typeof categoriaId === 'boolean' ||
+            !Number.isInteger(Number(categoriaId)) ||
+            Number(categoriaId) <= 0
+        ) {
+            const erro = new Error('O categoriaId é obrigatório e deve ser um número válido.');
+            erro.statusCode = 400;
+            throw erro;
+        }
+
+        const categoriaIdNumerico = Number(categoriaId);
+        const categoria = await categoriaRepository.buscarPorId(categoriaIdNumerico);
+
+        if (!categoria) {
+            const erro = new Error('Categoria não encontrada.');
+            erro.statusCode = 400;
+            throw erro;
+        }
+
+        if (categoria.status !== 'ATIVO') {
+            const erro = new Error('Categoria inativa.');
+            erro.statusCode = 400;
+            throw erro;
+        }
+
+        return categoriaIdNumerico;
     }
 
     async criarItem(dados) {
@@ -23,9 +56,12 @@ class ItemService {
             throw erro;
         }
 
+        const categoriaIdNumerico = await this._validarCategoria(dados.categoriaId);
+
         const novoItem = {
             ...dados,
-            nome: dados.nome.trim()
+            nome: dados.nome.trim(),
+            categoriaId: categoriaIdNumerico
         };
         delete novoItem.id;
         delete novoItem._id;

@@ -2,15 +2,16 @@ const Item = require('../models/Item');
 
 class ItemRepository {
     async criar(dados) {
-        return await Item.create(dados);
+        const novoItem = await Item.create(dados);
+        return await novoItem.populate('categoria', 'id nome -_id');
     }
     
     async listar() {
-        return await Item.find().populate('categoria');
+        return await Item.find().populate('categoria', 'id nome -_id');
     }
     
     async buscarPorId(id) {
-       return await Item.findOne({ id: Number(id) }).populate('categoria');
+      return await Item.findOne({ id: Number(id) }).populate('categoria', 'id nome -_id');
     }
     
     async atualizar(id, dados) {
@@ -18,7 +19,7 @@ class ItemRepository {
             { id: Number(id) },
             dados,
             { new: true, runValidators: true }
-        ).populate('categoria');
+        ).populate('categoria', 'id nome -_id');
     }
     
     async deletar(id) {

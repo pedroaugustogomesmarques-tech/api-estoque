@@ -16,9 +16,8 @@ const itemSchema = new mongoose.Schema({
         type: Number,
         required: true
     },
-    categoria: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Categoria',
+    categoriaId: {
+        type: Number,
         required: true
     },
     status: {
@@ -29,12 +28,21 @@ const itemSchema = new mongoose.Schema({
 }, {
     timestamps: true,
     toJSON: {
+        virtuals: true,
         transform: function (doc, ret) {
             delete ret._id;
             delete ret.__v;
             return ret;
         }
-    }
+    },
+    toObject: {virtuals: true}
+});
+
+itemSchema.virtual('categoria',{
+    ref: 'Categoria',
+    localField: 'categoriaId',
+    foreignField: 'id',
+    justOne: true
 });
 
 itemSchema.plugin(AutoIncrement, {id: 'item_id', inc_field: 'id'});
