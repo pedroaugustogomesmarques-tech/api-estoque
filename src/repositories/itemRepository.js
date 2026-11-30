@@ -10,15 +10,23 @@ class ItemRepository {
     }
     
     async buscarPorId(id) {
-        return await Item.findById(id).populate('categoria');
+       return await Item.findOne({ id: Number(id) }).populate('categoria');
     }
     
     async atualizar(id, dados) {
-        return await Item.findByIdAndUpdate(id, dados, { new: true });
+        return await Item.findOneAndUpdate(
+            { id: Number(id) },
+            dados,
+            { new: true, runValidators: true }
+        ).populate('categoria');
     }
     
     async deletar(id) {
-        return await Item.findByIdAndDelete(id);
+        return await Item.findOneAndUpdate(
+            { id: Number(id) },
+            { status: 'INATIVO' },
+            { new: true }
+        );
     }
 }
 
