@@ -10,12 +10,22 @@ class ItemController {
         }
     }
     
-    async listar(req, res) {
+  async listar(req, res) {
         try {
-            const itens = await itemService.listarItens();
-            return res.status(200).json(itens);
+            const { page, limit, id, nome, status, categoriaId } = req.query;
+
+            const resultado = await itemService.listarItens({
+                page,
+                limit,
+                id,
+                nome,
+                status,
+                categoriaId
+            });
+
+            return res.status(200).json(resultado);
         } catch (error) {
-            return res.status(error.statusCode || 500).json({ erro: error.message });
+            return res.status(error.statusCode || 400).json({ erro: error.message });
         }
     }
     
