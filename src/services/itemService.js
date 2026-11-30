@@ -1,5 +1,6 @@
 const itemRepository = require('../repositories/itemRepository');
 const categoriaRepository = require('../repositories/categoriaRepository');
+const parseIds = require('../utils/parseIds');
 
 class ItemService {
     _validarId(id) {
@@ -68,15 +69,67 @@ class ItemService {
 
         return await itemRepository.criar(novoItem);
     }
-    
-    async listarItens() {
-        return await itemRepository.listar();
+
+    async listarItens({ page, limit, id, nome, status, categoriaId } = {}) {
+        const pagina = page === undefined ? 1 : Number(page);
+        const limite = limit === undefined ? 10 : Number(limit);
+
+        if (!Number.isInteger(pagina) || pagina < 1) {
+            const erro = new Error('O parâmetro page deve ser um número inteiro maior ou igual a 1.');
+            erro.statusCode = 400;
+            throw erro;
+        }
+        if (!Number.isInteger(limite) || limite < 1 || limite > 100) {
+            const erro = new Error('O parâmetro limit deve ser um número inteiro entre 1 e 100.');
+            erro.statusCode = 400;
+            throw erro;
+        }
+
+        const filtros = {};
+
+        // Status padrão ATIVO
+        filtros.status = status ? String(status).toUpperCase() : 'ATIVO';
+
+        // Filtro por múltiplos IDs (ex: ?id=3,1)
+        if (id !== undefined) {
+            const ids = parseIds(id);
+            filtros.id = { $in: ids };
+        }
+
+        // Filtro parcial por nome (case-insensitive)
+        if (nome) {
+            filtros.nome = { $regex: nome, $options: 'i' };
+        }
+
+        // Filtro por categoriaId
+        if (categoriaId !== undefined) {
+            const categoriaIdNumerico = Number(categoriaId);
+            if (!String(categoriaId).trim() || !Number.isInteger(categoriaIdNumerico) || categoriaIdNumerico <= 0) {
+                const erro = new Error('O parâmetro categoriaId deve ser um número inteiro positivo.');
+                erro.statusCode = 400;
+                throw erro;
+            }
+            filtros.categoriaId = categoriaIdNumerico;
+        }
+
+        const skip = (pagina - 1) * limite;
+
+        const dados = await itemRepository.listar(skip, limite, filtros);
+        const total = await itemRepository.contar(filtros);
+
+        return {
+            dados,
+            pagina,
+            limite,
+            total,
+            totalPaginas: Math.ceil(total / limite)
+        };
     }
-    
+
     async buscarItem(id) {
         const idNumerico = this._validarId(id);
         const item = await itemRepository.buscarPorId(idNumerico);
-        
+
         if (!item) {
             const erro = new Error('Item não encontrado.');
             erro.statusCode = 404;
@@ -84,7 +137,7 @@ class ItemService {
         }
         return item;
     }
-    
+
     async atualizarItem(id, dados) {
         const idNumerico = this._validarId(id);
 
@@ -118,7 +171,7 @@ class ItemService {
 
         return itemAtualizado;
     }
-    
+
     async deletarItem(id) {
         const idNumerico = this._validarId(id);
         const item = await itemRepository.buscarPorId(idNumerico);
