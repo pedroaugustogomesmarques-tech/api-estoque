@@ -1,4 +1,5 @@
 const categoriaService = require('../services/categoriaService');
+const itemService = require('../services/itemService');
 
 class CategoriaController {
     async criar(req, res) {
@@ -53,6 +54,35 @@ class CategoriaController {
         return res.status(400).json({ erro: error.message });
     }
 }
+
+async listarItens(req, res) {
+        try {
+            const { id } = req.params;
+
+            // 1. Confere se a categoria existe (e se o ID da URL é numérico válido)
+            const categoria = await categoriaService.buscarPorId(id);
+            if (!categoria) {
+                return res.status(404).json({ erro: 'Categoria não encontrada.' });
+            }
+
+            // 2. Extrai os filtros opcionais da query string (ignorando categoriaId da query, pois vale o :id da rota)
+            const { page, limit, id: itemId, nome, status } = req.query;
+
+            // 3. Reutiliza o listarItens do ItemService forçando o categoriaId da rota
+            const resultado = await itemService.listarItens({
+                page,
+                limit,
+                id: itemId,
+                nome,
+                status,
+                categoriaId: id
+            });
+
+            return res.status(200).json(resultado);
+        } catch (error) {
+            return res.status(error.statusCode || 400).json({ erro: error.message });
+        }
+    }
 
     async atualizar(req, res) {
         try {
