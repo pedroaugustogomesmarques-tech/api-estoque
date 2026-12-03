@@ -10,11 +10,13 @@ const itemSchema = new mongoose.Schema({
     quantidade: {
         type: Number,
         required: true,
-        default: 0
+        default: 0,
+        min: 0 
     },
     preco: {
         type: Number,
-        required: true
+        required: true,
+        min: 0
     },
     categoriaId: {
         type: Number,

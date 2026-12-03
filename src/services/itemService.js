@@ -1,6 +1,7 @@
 const itemRepository = require('../repositories/itemRepository');
 const categoriaRepository = require('../repositories/categoriaRepository');
 const parseIds = require('../utils/parseIds');
+const { criarItemDto, atualizarItemDto } = require('../dtos/itemDto');
 
 class ItemService {
     _validarId(id) {
@@ -45,27 +46,48 @@ class ItemService {
         return categoriaIdNumerico;
     }
 
-    async criarItem(dados) {
-        if (!dados.nome || !dados.nome.trim()) {
+  async criarItem(dados) {
+        const dadosLimpos = criarItemDto(dados);
+
+        if (!dadosLimpos.nome || typeof dadosLimpos.nome !== 'string' || !dadosLimpos.nome.trim()) {
             const erro = new Error('O nome do item é obrigatório.');
             erro.statusCode = 400;
             throw erro;
         }
-        if (dados.quantidade == null || dados.quantidade < 0) {
-            const erro = new Error('A quantidade não pode ser negativa.');
+
+        if (
+            dadosLimpos.quantidade === undefined ||
+            dadosLimpos.quantidade === null ||
+            typeof dadosLimpos.quantidade === 'boolean' ||
+            isNaN(Number(dadosLimpos.quantidade)) ||
+            Number(dadosLimpos.quantidade) < 0
+        ) {
+            const erro = new Error('A quantidade deve ser um número maior ou igual a zero.');
             erro.statusCode = 400;
             throw erro;
         }
 
-        const categoriaIdNumerico = await this._validarCategoria(dados.categoriaId);
+        if (
+            dadosLimpos.preco === undefined ||
+            dadosLimpos.preco === null ||
+            typeof dadosLimpos.preco === 'boolean' ||
+            isNaN(Number(dadosLimpos.preco)) ||
+            Number(dadosLimpos.preco) < 0
+        ) {
+            const erro = new Error('O preço é obrigatório e deve ser um número maior ou igual a zero.');
+            erro.statusCode = 400;
+            throw erro;
+        }
+
+        const categoriaIdNumerico = await this._validarCategoria(dadosLimpos.categoriaId);
 
         const novoItem = {
-            ...dados,
-            nome: dados.nome.trim(),
+            nome: dadosLimpos.nome.trim(),
+            quantidade: Number(dadosLimpos.quantidade),
+            preco: Number(dadosLimpos.preco),
             categoriaId: categoriaIdNumerico
         };
-        delete novoItem.id;
-        delete novoItem._id;
+
 
         return await itemRepository.criar(novoItem);
     }
@@ -140,15 +162,10 @@ class ItemService {
 
     async atualizarItem(id, dados) {
         const idNumerico = this._validarId(id);
-
-        const dadosAtualizacao = { ...dados };
-        delete dadosAtualizacao.id;
-        delete dadosAtualizacao._id;
-        delete dadosAtualizacao.createdAt;
-        delete dadosAtualizacao.updatedAt;
+        const dadosAtualizacao = atualizarItemDto(dados);
 
         if (dadosAtualizacao.nome !== undefined) {
-            if (!dadosAtualizacao.nome.trim()) {
+            if (typeof dadosAtualizacao.nome !== 'string' || !dadosAtualizacao.nome.trim()) {
                 const erro = new Error('O nome do item não pode ficar vazio.');
                 erro.statusCode = 400;
                 throw erro;
@@ -156,10 +173,33 @@ class ItemService {
             dadosAtualizacao.nome = dadosAtualizacao.nome.trim();
         }
 
-        if (dadosAtualizacao.quantidade !== undefined && dadosAtualizacao.quantidade < 0) {
-            const erro = new Error('A quantidade não pode ser negativa.');
-            erro.statusCode = 400;
-            throw erro;
+        if (dadosAtualizacao.preco !== undefined) {
+            if (
+                dadosAtualizacao.preco === null ||
+                typeof dadosAtualizacao.preco === 'boolean' ||
+                String(dadosAtualizacao.preco).trim() === '' ||
+                isNaN(Number(dadosAtualizacao.preco)) ||
+                Number(dadosAtualizacao.preco) < 0
+            ) {
+                const erro = new Error('O preço deve ser um número maior ou igual a zero.');
+                erro.statusCode = 400;
+                throw erro;
+            }
+            dadosAtualizacao.preco = Number(dadosAtualizacao.preco);
+        }
+
+        if (dadosAtualizacao.categoriaId !== undefined) {
+            dadosAtualizacao.categoriaId = await this._validarCategoria(dadosAtualizacao.categoriaId);
+        }
+
+        if (dadosAtualizacao.status !== undefined) {
+            const statusFormatado = String(dadosAtualizacao.status).toUpperCase();
+            if (!['ATIVO', 'INATIVO'].includes(statusFormatado)) {
+                const erro = new Error('O status deve ser ATIVO ou INATIVO.');
+                erro.statusCode = 400;
+                throw erro;
+            }
+            dadosAtualizacao.status = statusFormatado;
         }
 
         const itemAtualizado = await itemRepository.atualizar(idNumerico, dadosAtualizacao);
