@@ -1,12 +1,18 @@
 const categoriaRepository = require('../repositories/categoriaRepository');
 const parseIds = require('../utils/parseIds');
+const { criarCategoriaDto, atualizarCategoriaDto } = require('../dtos/categoriaDto');
 
 class CategoriaService {
     async criarCategoria(dados) {
-        if (!dados.nome) {
+        const dadosLimpos = criarCategoriaDto(dados);
+
+        if (!dadosLimpos.nome || typeof dadosLimpos.nome !== 'string' || dadosLimpos.nome.trim() === '') {
             throw new Error('O nome da categoria é obrigatório.');
         }
-        return await categoriaRepository.criar(dados);
+
+        dadosLimpos.nome = dadosLimpos.nome.trim();
+
+        return await categoriaRepository.criar(dadosLimpos);
     }
 
     async listarCategorias({page, limit, id, nome, status, dataInicio, dataFim} = {}) {
@@ -93,12 +99,8 @@ class CategoriaService {
             throw new Error('Formato de ID inválido. O ID deve ser um número inteiro válido.');
         }
 
-        // 2. Blinda campos protegidos e garante que há algo para atualizar
-        const dadosAtualizacao = { ...dados };
-        delete dadosAtualizacao.id;
-        delete dadosAtualizacao._id;
-        delete dadosAtualizacao.createdAt;
-        delete dadosAtualizacao.updatedAt;
+        // 2. Blinda campos protegidos e chama a categoria Dtos
+        const dadosAtualizacao = atualizarCategoriaDto(dados);
 
         if (Object.keys(dadosAtualizacao).length === 0) {
             throw new Error('Envie ao menos um campo válido para atualizar.');
